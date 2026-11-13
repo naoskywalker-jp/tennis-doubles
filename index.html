@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>テニス乱数表</title>
+<style>
+:root{color-scheme:dark;--bg:#0f172a;--panel:#1e293b;--line:#334155;--green:#10b981;--teal:#0d9488;--indigo:#312e81}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:#f8fafc;font-family:system-ui,-apple-system,"Noto Sans JP","Yu Gothic",sans-serif}
+body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:0.4;cursor:not-allowed}
+#app{width:min(100%,560px);min-height:100svh;margin:auto;padding:8px;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#1e293bf0;padding:9px 10px;border:1px solid var(--line);border-radius:13px;margin-bottom:9px}
+.brand{font-weight:900;color:#34d399;font-size:17px;white-space:nowrap}
+.header-actions{display:flex;align-items:center;gap:5px}
+.btn{border:1px solid #475569;border-radius:9px;padding:8px 10px;background:#334155;color:#e2e8f0;font-weight:750}
+.btn.small{font-size:12px;padding:7px 8px}
+.btn.green{background:linear-gradient(110deg,#10b981,#0d9488);border:0;color:#052e2b;font-weight:900}
+.btn.amber{background:linear-gradient(110deg,#f59e0b,#d97706);border:0;color:#111827;font-weight:900}
+.btn.active{background:#f59e0b;color:#111827;border-color:#fbbf24}
+.btn.danger{color:#fda4af}
+main{flex:1;display:flex;flex-direction:column;justify-content:center}
+.panel{background:#1e293b;padding:14px;border:1px solid var(--line);border-radius:17px;box-shadow:0 8px 24px #0005}
+h2{font-size:17px;margin:0 0 12px;padding-bottom:9px;border-bottom:1px solid #334155}
+.field-label{font-size:13px;color:#cbd5e1;font-weight:800;display:block;margin:10px 0 6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice{padding:11px 5px;font-weight:900;border:2px solid #475569;background:#334155;color:#cbd5e1;border-radius:11px}
+.choice.selected{background:#059669;border-color:#6ee7b7;color:white}
+.names-head{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.name-list{display:grid;grid-template-columns:1fr 1fr;gap:7px;max-height:34svh;overflow:auto;padding:6px;background:#0f172a99;border:1px solid #334155;border-radius:12px}
+.name-row{display:flex;align-items:center;gap:4px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:4px;transition:opacity 0.15s}
+.name-row.unchecked{opacity:0.45}
+.name-row input[type="checkbox"]{width:18px;height:18px;accent-color:#10b981;cursor:pointer;flex-shrink:0;margin:0 1px}
+.name-row .num{font-size:11px;color:#94a3b8;width:15px;text-align:right;flex-shrink:0}
+.name-row input[type="text"]{min-width:0;width:100%;background:#0f172a;border:1px solid #475569;border-radius:6px;color:white;padding:7px 5px;font-size:14px;font-weight:700}
+.hint{font-size:11px;color:#94a3b8;line-height:1.5;margin:6px 0}
+.error{background:#4c0519;border:1px solid #f43f5e;color:#fecdd3;padding:9px;border-radius:9px;font-size:12px;margin:9px 0}
+.hidden{display:none!important}
+.start{width:100%;padding:14px 8px;font-size:18px;margin-top:12px}
+#matchScreen{display:flex;flex-direction:column;gap:8px}
+.status{display:flex;align-items:center;justify-content:space-between;gap:5px;background:#1e293b;padding:8px 10px;border:1px solid #334155;border-radius:10px}
+.round{background:#10b981;color:#052e2b;font-weight:1000;padding:4px 8px;border-radius:6px;white-space:nowrap}
+.status-right{display:flex;gap:5px;align-items:center}
+.courts{display:grid;grid-template-columns:1fr;gap:8px}
+.court{background:linear-gradient(145deg,#1e293b,#0f172a);border:2px solid #334155;box-shadow:0 4px 15px #0005;border-radius:15px;padding:9px}
+.court-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:6px;margin-bottom:7px}
+.court-badge{background:linear-gradient(135deg,#059669,#10b981);color:#052e2b;padding:3px 11px;border-radius:20px;font-weight:1000;font-size:13px}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:5px;align-items:center;text-align:center}
+.team{padding:7px 3px;border-radius:11px;background:#1e293b;border:1px solid #10b98166;min-width:0}
+.team.b{border-color:#0d948866}
+.player{font-size:clamp(20px,5.3vw,27px);line-height:1.25;font-weight:950;overflow-wrap:anywhere;color:#a7f3d0;padding:2px 0}
+.team.b .player{color:#99f6e4}
+.dot{font-size:10px;color:#64748b;line-height:1}
+.vs{font-size:clamp(20px,5vw,26px);font-weight:1000;font-style:italic;color:#fbbf24}
+.rest{background:#1e1b4b;border:2px dashed #6366f1;border-radius:12px;padding:8px;text-align:center}
+.rest-title{font-size:12px;color:#c7d2fe;font-weight:850;margin-bottom:5px}
+.rest-names{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.rest-name{font-size:clamp(18px,4.8vw,23px);font-weight:900;background:#1e1b4b;border:1px solid #6366f1;border-radius:9px;padding:4px 9px;color:#e0e7ff}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.controls .main-action{grid-column:1/-1;padding:13px;font-size:18px}
+.controls .reset-btn{grid-column:1/-1}
+footer{display:flex;justify-content:space-between;align-items:center;gap:6px;border-top:1px solid #1e293b;margin-top:9px;padding:8px 2px;color:#64748b;font-size:11px}
+.modal{position:fixed;inset:0;background:#020617dd;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal-box{width:min(100%,440px);max-height:88svh;overflow:auto;background:#1e293b;border:1px solid #475569;border-radius:16px;padding:17px}
+.modal-box h3{color:#34d399;margin:0 0 12px}
+.modal-box p,.modal-box li{font-size:13px;line-height:1.65;color:#cbd5e1}
+.stats-table{width:100%;border-collapse:collapse;margin-top:5px;font-size:13px}
+.stats-table th,.stats-table td{border:1px solid #334155;padding:7px 8px;text-align:center}
+.stats-table th{background:#0f172a;color:#34d399;font-weight:800}
+.stats-table td:first-child{text-align:left;font-weight:700;color:#f8fafc}
+@media(min-width:340px){.courts.two{grid-template-columns:1fr 1fr}.court{padding:8px 6px}.player{font-size:clamp(18px,4vw,23px)}.teams{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:3px}}
+@media(max-height:700px){#app{padding:5px}.court{padding:6px}.player{font-size:clamp(18px,4.7vw,23px)}.team{padding:4px 2px}.panel{padding:10px}.name-list{max-height:29svh}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="brand">🎾 テニス乱数表</div>
+  <div class="header-actions">
+    <button class="btn small" id="wakeBtn" onclick="toggleWakeLock()">💡 画面常時ON: OFF</button>
+    <button class="btn small" onclick="openHelp()" aria-label="ヘルプ">ⓘ</button>
+  </div>
+</header>
+<main>
+<section id="setupScreen" class="panel">
+  <h2>⚙ 設定条件 <span id="savedBadge" style="float:right;color:#34d399;font-size:11px"></span></h2>
+  <span class="field-label">■ 面数を選択</span>
+  <div class="grid2">
+    <button id="court1" class="choice" onclick="setCourts(1)">▣ 1 面</button>
+    <button id="court2" class="choice selected" onclick="setCourts(2)">▣ 2 面</button>
+  </div>
+  <div class="names-head">
+    <span class="field-label">■ 参加者メンバー（<b id="count" style="color:#34d399">8</b>名参加）</span>
+    <div style="display:flex;gap:3px">
+      <button class="btn small" onclick="toggleAllChecks()" id="toggleAllBtn">全選択/解除</button>
+      <button class="btn small" onclick="addPlayer()">＋追加</button>
+      <button class="btn small" onclick="clearNames()">クリア</button>
+    </div>
+  </div>
+  <p class="hint">チェックを入れたメンバーが今回の試合に参加します。名前・チェック状態はこの端末に自動保存されます。</p>
+  <div id="nameList" class="name-list"></div>
+  <div id="error" class="error hidden"></div>
+  <button class="btn green start" onclick="startMatches()">▶ 組み合わせを作成開始</button>
+</section>
+
+<section id="matchScreen" class="hidden">
+  <div class="status">
+    <div><span class="round" id="roundLabel">第1試合</span> <span id="roundTotal" style="font-size:11px;color:#94a3b8;font-weight:700"></span> <span id="playersLabel" style="font-size:12px;color:#cbd5e1;font-weight:800">8名参加</span></div>
+    <div style="display:flex;gap:4px">
+      <button class="btn small green" onclick="openStats()">📊 一覧</button>
+      <button class="btn small" onclick="editMembers()">👤 メンバー変更</button>
+    </div>
+  </div>
+  <div id="courts" class="courts"></div>
+  <div id="rests" class="rest"></div>
+  <div class="controls">
+    <button class="btn green main-action" id="mainNextBtn" onclick="nextRound()">次の試合を生成　➜</button>
+    <button class="btn" id="prevBtn" onclick="prevRound()">‹ 前の試合</button>
+    <button class="btn" id="nextSavedBtn" onclick="nextSavedRound()">次の試合 ›</button>
+    <button class="btn danger reset-btn" onclick="resetMatches()">↶ 最初からやり直す</button>
+  </div>
+</section>
+</main>
+<footer>
+  <button class="btn small" onclick="downloadHtml()">⬇ アプリ(HTML)を保存</button>
+  <span>端末内に自動保存</span>
+</footer>
+</div>
+
+<!-- 試合数・休み数一覧モーダル -->
+<div id="statsModal" class="modal hidden">
+ <div class="modal-box">
+  <h3>📊 参加回数・お休み一覧</h3>
+  <div id="statsContent" style="margin-bottom:14px"></div>
+  <button class="btn green" style="width:100%" onclick="closeStats()">閉じる</button>
+ </div>
+</div>
+
+<div id="helpModal" class="modal hidden">
+ <div class="modal-box">
+  <h3>ⓘ 使い方・保存について</h3>
+  <p><b>メンバー選択について</b><br>よく参加するメンバーを登録しておき、その日の参加者だけにチェックを入れて試合を作成できます。チェックを外したメンバーは名前を残したまま不参加扱いになります。</p>
+  <p><b>試合の移動・新規生成について</b><br>すでに作成済みの試合がある場合は「次の試合 ›」で保存済みの次の試合へ進めます。さらに新しい試合を追加したい場合は一番上の「次の試合を生成 ➜」を押してください。</p>
+  <p><b>組み合わせについて</b><br>お休み回数の差、前試合のお休み、連続出場数をまとめて評価して、毎回の休みメンバーを選びます。ペアの重複もできるだけ避けます。</p>
+  <p><b>連続お休みの制約について</b><br>お休み人数が出場人数より多い場合（例：2面・17～20名）は、全員の連続お休みをゼロにはできません。その場合も、連続休みの偏りをできるだけ小さくします。2面・12名なら毎回4名休みで、休みの偏りを抑えて順番を回します。</p>
+  <p><b>Android Chromeでの利用</b><br>HTMLをダウンロードして「Files」などのファイル管理アプリから開いてください。Chromeのローカルファイルのブックマークは、保存場所や権限の都合で次回開けなくなることがあります。HTMLファイル自体を削除・移動しないでください。可能ならHTTPSのWebサイトに置いてホーム画面に追加する方法が最も安定します。</p>
+  <p><b>データ保存</b><br>名前と試合履歴はブラウザ内に保存します。ブラウザのデータ消去やシークレットモードでは消えることがあります。大切な名前は別途控えておいてください。</p>
+  <p><b>画面常時ON</b><br>対応するChromeでは画面消灯を防ぎます。アプリを切り替えたり画面が非表示になると解除されることがあるため、戻った後に必要ならONにし直してください。</p>
+  <button class="btn green" style="width:100%" onclick="closeHelp()">閉じる</button>
+ </div>
+</div>
+<script>
+const KEY='tennis_doubles_app_state_v3';
+let wakeSentinel=null;
+let state={
+ courtCount:2,
+ playerNames:['選手A','選手B','選手C','選手D','選手E','選手F','選手G','選手H'],
+ playerChecked:[true,true,true,true,true,true,true,true],
+ currentRound:0, roundsHistory:[], sessionPlayers:[],
+ consecutivePlay:{}, consecutiveRest:{}, restCounts:{}, pairCounts:{}, opponentCounts:{},
+ screenKeepAwake:false
+};
+function saveState(){
+ try{localStorage.setItem(KEY,JSON.stringify(state));const b=document.getElementById('savedBadge');if(b){b.textContent='✓ 保存済み';setTimeout(()=>{if(b)b.textContent=''},1200)}}catch(e){}
+}
+function loadState(){
+ try{
+  const s=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(s){
+   state={...state,...s};
+   if(!Array.isArray(state.playerChecked))state.playerChecked=state.playerNames.map(()=>true);
+  }
+ }catch(e){}
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function activePlayers(){
+ return state.playerNames
+  .map((x,i)=>({name:x.trim(),checked:state.playerChecked[i]!==false}))
+  .filter(item=>item.checked && item.name!=='')
+  .map(item=>item.name);
+}
+function setCourts(n){state.courtCount=n;updateCourtButtons();saveState()}
+function updateCourtButtons(){document.getElementById('court1').classList.toggle('selected',state.courtCount===1);document.getElementById('court2').classList.toggle('selected',state.courtCount===2)}
+function renderNames(){
+ const box=document.getElementById('nameList');box.innerHTML='';
+ while(state.playerChecked.length<state.playerNames.length)state.playerChecked.push(true);
+ state.playerNames.forEach((name,i)=>{
+  const checked=state.playerChecked[i]!==false;
+  const row=document.createElement('div');
+  row.className='name-row'+(checked?'':' unchecked');
+  row.innerHTML=`<input type="checkbox" aria-label="参加者${i+1}を選択" ${checked?'checked':''}><span class="num">${i+1}.</span><input type="text" aria-label="参加者${i+1}" maxlength="20" value="${esc(name)}" placeholder="名前${i+1}"><button class="btn small danger" aria-label="削除" ${state.playerNames.length<=4?'disabled':''}>×</button>`;
+  const cb=row.querySelector('input[type="checkbox"]');
+  const input=row.querySelector('input[type="text"]');
+  cb.addEventListener('change',()=>{
+   state.playerChecked[i]=cb.checked;
+   row.classList.toggle('unchecked',!cb.checked);
+   updateCount();
+   saveState();
+  });
+  input.addEventListener('input',()=>{
+   const chars=Array.from(input.value).slice(0,10).join('');
+   if(chars!==input.value)input.value=chars;
+   state.playerNames[i]=chars;
+   if(chars.trim()!=='' && !state.playerChecked[i]){
+    state.playerChecked[i]=true;
+    cb.checked=true;
+    row.classList.remove('unchecked');
+   }
+   updateCount();
+   saveState();
+  });
+  row.querySelector('button').addEventListener('click',()=>{
+   if(state.playerNames.length>4){
+    state.playerNames.splice(i,1);
+    state.playerChecked.splice(i,1);
+    renderNames();
+    saveState();
+   }
+  });
+  box.appendChild(row);
+ });
+ updateCount();
+}
+function updateCount(){document.getElementById('count').textContent=activePlayers().length}
+function toggleAllChecks(){
+ const hasUnchecked=state.playerNames.some((n,i)=>n.trim()!=='' && !state.playerChecked[i]);
+ const nextVal=hasUnchecked ? true : false;
+ state.playerChecked=state.playerNames.map(()=>nextVal);
+ renderNames();
+ saveState();
+}
+function addPlayer(){
+ if(state.playerNames.length>=20)return;
+ state.playerNames.push('');
+ state.playerChecked.push(true);
+ renderNames();
+ saveState();
+ document.querySelector('#nameList .name-row:last-child input[type="text"]')?.focus();
+}
+function clearNames(){
+ if(!confirm('名前をすべてクリアしますか？'))return;
+ state.playerNames=['','','',''];
+ state.playerChecked=[true,true,true,true];
+ renderNames();
+ saveState();
+}
+function showSetup(){document.getElementById('setupScreen').classList.remove('hidden');document.getElementById('matchScreen').classList.add('hidden')}
+function showMatches(){document.getElementById('setupScreen').classList.add('hidden');document.getElementById('matchScreen').classList.remove('hidden');renderRound()}
+function editMembers(){showSetup()}
+function startMatches(){
+ const p=activePlayers(),min=state.courtCount*4;
+ const err=document.getElementById('error');
+ if(p.length<min||p.length>20){err.textContent=`${state.courtCount}面ではチェックした参加者を${min}名以上、20名以下にしてください（現在${p.length}名）。`;err.classList.remove('hidden');return}
+ if(new Set(p).size!==p.length){err.textContent='チェックした参加者の中に同じ名前が複数あります。区別できるように変更してください。';err.classList.remove('hidden');return}
+ err.classList.add('hidden');
+ if(state.sessionPlayers.join('\u0000')!==p.join('\u0000')){
+  state.currentRound=0;state.roundsHistory=[];state.sessionPlayers=p.slice();resetStats(p);
+ }
+ if(!state.roundsHistory.length){state.sessionPlayers=p.slice();resetStats(p);generateRound()}
+ else{
+  if(state.currentRound===0)state.currentRound=1;
+  saveState();
+  showMatches();
+ }
+}
+function resetStats(players){state.consecutivePlay={};state.consecutiveRest={};state.restCounts={};state.pairCounts={};state.opponentCounts={};players.forEach(p=>{state.consecutivePlay[p]=0;state.consecutiveRest[p]=0;state.restCounts[p]=0})}
+function pairKey(a,b){return [a,b].sort().join('|')}
+function shuffle(a){const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
+function chooseRests(players,restN){
+ if(!restN)return [];
+ const n=players.length,selected=[],best={score:Infinity,arr:null};
+ const lastRest=p=>(state.consecutiveRest[p]||0)>0;
+ function evaluate(arr){
+  const set=new Set(arr);let score=0;
+  let projected=[];
+  for(const p of players){
+   const r=state.restCounts[p]||0, cp=state.consecutivePlay[p]||0, cr=state.consecutiveRest[p]||0;
+   const resting=set.has(p);
+   if(resting){
+    if(cr>0)score+=1000000+cr*100000;
+    score+=Math.pow(r+1,2)*12;
+    if(cp<3)score+=0;
+   }else{
+    if(cp>=3)score+=1000000+(cp-2)*100000;
+    score+=Math.pow(r,2)*12;
+   }
+   projected.push(r+(resting?1:0));
+  }
+  const avg=projected.reduce((a,b)=>a+b,0)/n;
+  score+=projected.reduce((s,v)=>s+Math.pow(v-avg,2),0)*90;
+  for(const p of arr)if(lastRest(p))score+=1000000;
+  score+=Math.random()*0.05;
+  if(score<best.score){best.score=score;best.arr=arr.slice()}
+ }
+ function walk(start){
+  if(selected.length===restN){evaluate(selected);return}
+  const need=restN-selected.length;
+  for(let i=start;i<=n-need;i++){selected.push(players[i]);walk(i+1);selected.pop()}
+ }
+ walk(0);
+ return best.arr||[];
+}
+function generateCourts(playing){
+ let best=null,bestScore=Infinity;
+ for(let k=0;k<450;k++){
+  const s=shuffle(playing),courts=[];let score=0;
+  for(let c=0;c<state.courtCount;c++){
+   const q=s.slice(c*4,c*4+4),a=q[0],b=q[1],d=q[2],e=q[3];
+   courts.push(q);
+   score+=(state.pairCounts[pairKey(a,b)]||0)*35+(state.pairCounts[pairKey(d,e)]||0)*35;
+   score+=(state.opponentCounts[pairKey(a,d)]||0)*8+(state.opponentCounts[pairKey(a,e)]||0)*8+(state.opponentCounts[pairKey(b,d)]||0)*8+(state.opponentCounts[pairKey(b,e)]||0)*8;
+  }
+  if(score<bestScore){bestScore=score;best=courts}
+ }
+ return best;
+}
+function generateRound(){
+ const players=activePlayers(),seats=state.courtCount*4,restN=players.length-seats;
+ const rests=chooseRests(players,restN),restSet=new Set(rests),playing=players.filter(p=>!restSet.has(p));
+ const courts=generateCourts(playing);
+ const data={round:state.roundsHistory.length+1,courts,rests};
+ state.roundsHistory=state.roundsHistory.slice(0,state.currentRound);
+ state.roundsHistory.push(data);state.currentRound=state.roundsHistory.length;
+ players.forEach(p=>{
+  if(restSet.has(p)){state.consecutiveRest[p]=(state.consecutiveRest[p]||0)+1;state.consecutivePlay[p]=0;state.restCounts[p]=(state.restCounts[p]||0)+1}
+  else{state.consecutivePlay[p]=(state.consecutivePlay[p]||0)+1;state.consecutiveRest[p]=0}
+ });
+ courts.forEach(q=>{
+  [[q[0],q[1]],[q[2],q[3]]].forEach(pair=>{const key=pairKey(...pair);state.pairCounts[key]=(state.pairCounts[key]||0)+1});
+  [[q[0],q[2]],[q[0],q[3]],[q[1],q[2]],[q[1],q[3]]].forEach(pair=>{const key=pairKey(...pair);state.opponentCounts[key]=(state.opponentCounts[key]||0)+1});
+ });
+ saveState();showMatches();
+}
+function renderRound(){
+ const d=state.roundsHistory[state.currentRound-1];if(!d)return;
+ const total=state.roundsHistory.length;
+ document.getElementById('roundLabel').textContent=`第 ${d.round} 試合`;
+ document.getElementById('roundTotal').textContent=total>1?`/ 全${total}試合`:'';
+ document.getElementById('playersLabel').textContent=`${activePlayers().length}名参加`;
+ const box=document.getElementById('courts');box.className='courts'+(d.courts.length===2?' two':'');box.innerHTML='';
+ d.courts.forEach((q,i)=>{
+  const card=document.createElement('div');card.className='court';
+  card.innerHTML=`<div class="court-head"><span class="court-badge">第 ${i+1} コート</span><span style="font-size:11px;color:#94a3b8;font-weight:800">ダブルス</span></div>
+  <div class="teams"><div class="team"><div class="player">${esc(q[0])}</div><div class="dot">●</div><div class="player">${esc(q[1])}</div></div><div class="vs">VS</div><div class="team b"><div class="player">${esc(q[2])}</div><div class="dot">●</div><div class="player">${esc(q[3])}</div></div></div>`;
+  box.appendChild(card);
+ });
+ const rest=document.getElementById('rests');
+ if(d.rests.length){rest.classList.remove('hidden');rest.innerHTML=`<div class="rest-title">☕ お休み（${d.rests.length}名）</div><div class="rest-names">${d.rests.map(p=>`<span class="rest-name">${esc(p)}</span>`).join('')}</div>`}
+ else rest.classList.add('hidden');
+
+ const hasPrev=state.currentRound>1;
+ const hasNextSaved=state.currentRound<total;
+ document.getElementById('prevBtn').disabled=!hasPrev;
+ document.getElementById('nextSavedBtn').disabled=!hasNextSaved;
+
+ const mainBtn=document.getElementById('mainNextBtn');
+ if(hasNextSaved){
+  mainBtn.textContent=`保存済みの第 ${state.currentRound+1} 試合へ　➜`;
+  mainBtn.className='btn amber main-action';
+ }else{
+  mainBtn.textContent='次の試合を生成　➜';
+  mainBtn.className='btn green main-action';
+ }
+}
+function nextRound(){
+ if(state.currentRound<state.roundsHistory.length){
+  state.currentRound++;
+  renderRound();
+  saveState();
+ }else{
+  generateRound();
+ }
+}
+function nextSavedRound(){
+ if(state.currentRound<state.roundsHistory.length){
+  state.currentRound++;
+  renderRound();
+  saveState();
+ }
+}
+function prevRound(){
+ if(state.currentRound>1){
+  state.currentRound--;
+  renderRound();
+  saveState();
+ }
+}
+function resetMatches(){
+ if(!confirm('名前と組み合わせ履歴は保存したまま、第1試合からやり直しますか？'))return;
+ state.currentRound=0;
+ saveState();
+ showSetup();
+}
+
+/* 試合数・休み数集計およびモーダル表示機能 */
+function getPlayerStats(){
+ const stats={};
+ const players=new Set();
+ state.sessionPlayers.forEach(p=>players.add(p));
+ state.roundsHistory.forEach(r=>{
+  r.courts.forEach(q=>q.forEach(p=>players.add(p)));
+  r.rests.forEach(p=>players.add(p));
+ });
+ players.forEach(p=>{if(p)stats[p]={play:0,rest:0}});
+ state.roundsHistory.forEach(r=>{
+  r.courts.forEach(q=>{
+   q.forEach(p=>{if(stats[p])stats[p].play++});
+  });
+  r.rests.forEach(p=>{
+   if(stats[p])stats[p].rest++;
+  });
+ });
+ return stats;
+}
+function openStats(){
+ const stats=getPlayerStats();
+ const content=document.getElementById('statsContent');
+ const totalRounds=state.roundsHistory.length;
+ if(totalRounds===0){
+  content.innerHTML='<p style="text-align:center;color:#94a3b8;padding:10px;">まだ試合履歴がありません。</p>';
+ }else{
+  let html=`<p style="font-size:12px;color:#94a3b8;margin-bottom:8px">全 ${totalRounds} 試合終了時点の集計です。</p>`;
+  html+='<table class="stats-table"><thead><tr><th>名前</th><th>試合数</th><th>休み数</th><th>合計</th></tr></thead><tbody>';
+  const players=Object.keys(stats);
+  players.sort((a,b)=>stats[b].play - stats[a].play || stats[a].rest - stats[b].rest);
+  players.forEach(p=>{
+   const s=stats[p];
+   html+=`<tr><td>${esc(p)}</td><td><b>${s.play}</b> 回</td><td>${s.rest} 回</td><td>${s.play+s.rest} 回</td></tr>`;
+  });
+  html+='</tbody></table>';
+  content.innerHTML=html;
+ }
+ document.getElementById('statsModal').classList.remove('hidden');
+}
+function closeStats(){
+ document.getElementById('statsModal').classList.add('hidden');
+}
+
+async function toggleWakeLock(){
+ state.screenKeepAwake=!state.screenKeepAwake;
+ if(state.screenKeepAwake)await requestWakeLock();else releaseWakeLock();
+ updateWakeButton();saveState();
+}
+async function requestWakeLock(){
+ if(!('wakeLock'in navigator)){state.screenKeepAwake=false;alert('このChromeでは画面消灯防止に対応していません。');return}
+ try{wakeSentinel=await navigator.wakeLock.request('screen');wakeSentinel.addEventListener('release',()=>{wakeSentinel=null})}
+ catch(e){state.screenKeepAwake=false;alert('画面常時ONを有効にできませんでした。画面を表示した状態で再度お試しください。')}
+ updateWakeButton();
+}
+function releaseWakeLock(){if(wakeSentinel){wakeSentinel.release().catch(()=>{});wakeSentinel=null}}
+function updateWakeButton(){const b=document.getElementById('wakeBtn');b.textContent=state.screenKeepAwake?'💡 画面常時ON: ON':'💡 画面常時ON: OFF';b.classList.toggle('active',state.screenKeepAwake)}
+document.addEventListener('visibilitychange',async()=>{
+ saveState();
+ if(document.visibilityState==='visible'&&state.screenKeepAwake&&document.getElementById('matchScreen').classList.contains('hidden')===false){await requestWakeLock()}
+});
+window.addEventListener('pagehide',saveState);
+window.addEventListener('pageshow',()=>{if(state.currentRound>0&&state.roundsHistory.length)showMatches()});
+function openHelp(){document.getElementById('helpModal').classList.remove('hidden')}
+function closeHelp(){document.getElementById('helpModal').classList.add('hidden')}
+function downloadHtml(){
+ const content='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+ const blob=new Blob([content],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download='テニスダブルス組み合わせアプリ.html';document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function init(){
+ loadState();
+ if(!Array.isArray(state.playerNames)||state.playerNames.length<4)state.playerNames=['','','',''];
+ state.playerNames=state.playerNames.slice(0,20);
+ if(!Array.isArray(state.playerChecked))state.playerChecked=state.playerNames.map(()=>true);
+ state.playerChecked=state.playerChecked.slice(0,20);
+ while(state.playerNames.length<4){state.playerNames.push('');state.playerChecked.push(true);}
+ while(state.playerChecked.length<state.playerNames.length)state.playerChecked.push(true);
+ updateCourtButtons();renderNames();updateWakeButton();
+ if(state.currentRound>0&&state.roundsHistory.length)showMatches();else showSetup();
+}
+init();
+</script>
+</body>
+</html>
